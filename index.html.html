@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Glowing Line Heart</title>
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        background: #000;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        overflow: hidden;
+    }
+
+    canvas {
+        width: min(90vw, 600px);
+        height: min(90vw, 600px);
+    }
+</style>
+</head>
+
+<body>
+
+<canvas id="heart"></canvas>
+
+<script>
+const canvas = document.getElementById("heart");
+const ctx = canvas.getContext("2d");
+
+let width, height;
+
+function resize() {
+    const size = Math.min(window.innerWidth * 0.9, 600);
+    canvas.width = size * devicePixelRatio;
+    canvas.height = size * devicePixelRatio;
+    canvas.style.width = size + "px";
+    canvas.style.height = size + "px";
+    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+
+    width = size;
+    height = size;
+}
+
+window.addEventListener("resize", resize);
+resize();
+
+// Heart equation
+function heartPoint(t, scale, cx, cy) {
+    const x = 16 * Math.pow(Math.sin(t), 3);
+
+    const y = 13 * Math.cos(t)
+        - 5 * Math.cos(2 * t)
+        - 2 * Math.cos(3 * t)
+        - Math.cos(4 * t);
+
+    return {
+        x: cx + x * scale,
+        y: cy - y * scale
+    };
+}
+
+// Draw heart
+function drawHeart(time = 0) {
+    ctx.clearRect(0, 0, width, height);
+
+    const cx = width / 2;
+    const cy = height / 2 + 8;
+
+    const outerScale = width / 37;
+    const innerScale = outerScale * 0.58;
+
+    // Gentle heartbeat
+    const pulse = 1 + Math.sin(time * 0.002) * 0.012;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(pulse, pulse);
+    ctx.translate(-cx, -cy);
+
+    const lines = 240;
+
+    for (let i = 0; i < lines; i++) {
+        const t = (i / lines) * Math.PI * 2;
+
+        // Outer heart boundary
+        const outer = heartPoint(
+            t,
+            outerScale,
+            cx,
+            cy
+        );
+
+        // Inner heart boundary
+        const inner = heartPoint(
+            t + 0.025,
+            innerScale,
+            cx,
+            cy
+        );
+
+        // Slight random variation
+        const variation = Math.sin(i * 12.5) * 2;
+
+        const gradient = ctx.createLinearGradient(
+            inner.x,
+            inner.y,
+            outer.x,
+            outer.y
+        );
+
+        gradient.addColorStop(0, "#17070d");
+        gradient.addColorStop(0.4, "#9e435e");
+        gradient.addColorStop(0.8, "#d68a9f");
+        gradient.addColorStop(1, "#713044");
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+            inner.x + variation,
+            inner.y
+        );
+
+        ctx.lineTo(
+            outer.x,
+            outer.y
+        );
+
+        ctx.strokeStyle = gradient;
+        ctx.lineWidth = 1.1;
+        ctx.globalAlpha = 0.75 + Math.sin(time * 0.002 + i) * 0.15;
+
+        ctx.shadowBlur = 5;
+        ctx.shadowColor = "#b34b70";
+
+        ctx.stroke();
+    }
+
+    ctx.restore();
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+
+    requestAnimationFrame(drawHeart);
+}
+
+// Start animation
+requestAnimationFrame(drawHeart);
+
+</script>
+</body>
+</html>
